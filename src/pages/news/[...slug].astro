@@ -1,0 +1,149 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+import path from 'node:path';
+import fs from 'node:fs';
+
+export async function getStaticPaths() {
+  const newsDir = path.resolve('src/content/news');
+  const files = fs.readdirSync(newsDir).filter(f => /\.(md|mdx)$/.test(f));
+  return files.map(file => ({
+    params: { slug: file.replace(/\.(md|mdx)$/, '') },
+  }));
+}
+
+const { slug } = Astro.params;
+const allNews = await getCollection('news');
+const post = allNews.find(entry => entry.id === slug);
+const { Content } = await render(post);
+---
+
+<Layout title={`${post.data.title} — Interact Club of Kathmandu`}>
+  <article class="news-article">
+    <header class="article-header">
+      <div class="container">
+        <a href="/news" class="article-back">&larr; Back to News</a>
+        <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+        <h1>{post.data.title}</h1>
+        <div class="article-meta">
+          <span>By {post.data.author}</span>
+          {post.data.tags.length > 0 && (
+            <div class="article-tags">
+              {post.data.tags.map(tag => <span class="tag">{tag}</span>)}
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+
+    {post.data.image && (
+      <div class="article-hero-img">
+        <img src={post.data.image} alt={post.data.title} />
+      </div>
+    )}
+
+    <div class="container">
+      <div class="article-content">
+        <Content />
+      </div>
+    </div>
+  </article>
+</Layout>
+
+<style is:global>
+  .news-article {
+    padding-top: 100px;
+  }
+  .article-header {
+    padding: 60px 24px 40px;
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .article-back {
+    display: inline-block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #2563eb;
+    margin-bottom: 24px;
+    text-decoration: none;
+  }
+  .article-back:hover {
+    text-decoration: underline;
+  }
+  .article-header time {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .article-header h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #1a1a2e;
+    line-height: 1.2;
+  }
+  .article-meta {
+    margin-top: 16px;
+    font-size: 0.9rem;
+    color: #6b7280;
+  }
+  .article-tags {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 4px 14px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .article-hero-img {
+    max-width: 900px;
+    margin: 0 auto 40px;
+    padding: 0 24px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .article-hero-img img {
+    width: 100%;
+    border-radius: 16px;
+  }
+  .article-content {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #374151;
+  }
+  .article-content h2 { font-size: 1.6rem; margin: 40px 0 16px; color: #1a1a2e; }
+  .article-content h3 { font-size: 1.3rem; margin: 32px 0 12px; color: #1a1a2e; }
+  .article-content p { margin-bottom: 20px; }
+  .article-content img { border-radius: 12px; margin: 24px 0; }
+  .article-content blockquote {
+    border-left: 4px solid #2563eb;
+    padding: 16px 24px;
+    margin: 24px 0;
+    background: #f9fafb;
+    border-radius: 0 12px 12px 0;
+    font-style: italic;
+    color: #4b5563;
+  }
+  .article-content ul, .article-content ol { margin: 16px 0 16px 24px; }
+  .article-content li { margin-bottom: 8px; }
+  .article-content a { color: #2563eb; text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    .article-header h1 { font-size: 1.6rem; }
+    .news-article { padding-top: 80px; }
+  }
+</style>

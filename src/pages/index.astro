@@ -1,0 +1,494 @@
+---
+import fs from 'fs';
+import path from 'path';
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const galleryDir = path.resolve('public/gallery');
+const galleryEntries = fs.readdirSync(galleryDir, { withFileTypes: true })
+  .filter(e => e.isDirectory())
+  .sort((a, b) => parseInt(a.name) - parseInt(b.name));
+
+function parseEventName(dirname) {
+  return dirname
+    .replace(/^\d+[_ ]+/, '')
+    .replace(/_+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+interface GalleryHomeItem {
+  name: string;
+  images: string[];
+}
+
+const gallery: GalleryHomeItem[] = galleryEntries.map(entry => {
+  const fullPath = path.join(galleryDir, entry.name);
+  const files = fs.readdirSync(fullPath)
+    .filter(f => /\.(webp|png|jpg|jpeg|avif)$/i.test(f))
+    .sort()
+    .map(f => `/gallery/${encodeURIComponent(entry.name)}/${encodeURIComponent(f)}`);
+  return {
+    name: parseEventName(entry.name),
+    images: files,
+  };
+});
+
+const allGalleryImages = gallery.flatMap(e => e.images);
+const sliderImages = allGalleryImages.slice(0, 5);
+
+const allNews = await getCollection('news');
+allNews.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const latestNews = allNews.slice(0, 3);
+
+const allMembers = await getCollection('team');
+allMembers.sort((a, b) => a.data.order - b.data.order);
+const president = allMembers.find(m => m.data.role === 'President');
+const secretary = allMembers.find(m => m.data.role === 'Secretary');
+
+const homeGalleryImages = gallery.flatMap(e => e.images.map(src => ({ src, name: e.name }))).slice(0, 3);
+
+const sponsorDir = path.resolve('public/sponsors');
+const sponsorImages = fs.readdirSync(sponsorDir)
+  .filter(f => /\.(webp|png|jpg|jpeg|avif)$/i.test(f))
+  .sort();
+const sponsors = sponsorImages.map(f => ({
+  src: `/sponsors/${encodeURIComponent(f)}`,
+  name: f.replace(/\.(webp|png|jpg|jpeg|avif)$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase())
+    .trim(),
+}));
+---
+
+<Layout title="Interact Club of Kathmandu — Youth in Action">
+  <!-- Hero -->
+  <section class="hero" id="home">
+    <div class="slider">
+      {sliderImages.map((src, i) => (
+        <div class="slide" style={`background-image: url(${src}); animation-delay: ${i * 5}s;`}></div>
+      ))}
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1 class="hero-sanskrit">प्रबोधनम्</h1>
+      <p class="hero-tagline">Enlightening the Future</p>
+    </div>
+  </section>
+
+  <!-- News & Events -->
+  <section id="news" class="section">
+    <div class="container">
+      <h2 class="news-heading">News &amp; Events</h2>
+      {latestNews.length > 0 ? (
+        <div class="news-grid">
+          {latestNews.map(post => (
+            <a href={`/news/${post.id}`} class="news-card">
+              {post.data.image && (
+                <div class="news-card-img">
+                  <img src={post.data.image} alt={post.data.title} loading="lazy" />
+                </div>
+              )}
+              <div class="news-card-body">
+                <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+                <h3>{post.data.title}</h3>
+                <p>{post.data.excerpt}</p>
+                <span class="news-card-link">Read more &rarr;</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="news-empty-home">
+          <p>No news yet. Stay tuned!</p>
+        </div>
+      )}
+      <div class="news-footer">
+        <a href="/news" class="btn-news">View More</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Our Team -->
+  <section id="team-section" class="section">
+    <div class="container">
+      <h2 class="team-home-heading">Our Team</h2>
+      <div class="team-home-grid">
+        {president && (
+          <div class="team-home-card">
+            <div class="team-home-img">
+              <img src={president.data.image} alt={president.data.name} loading="lazy" />
+              <div class="team-home-overlay">
+                <h3>{president.data.name}</h3>
+                <span>{president.data.role}</span>
+              </div>
+            </div>
+          </div>
+        )}
+        {secretary && (
+          <div class="team-home-card">
+            <div class="team-home-img">
+              <img src={secretary.data.image} alt={secretary.data.name} loading="lazy" />
+              <div class="team-home-overlay">
+                <h3>{secretary.data.name}</h3>
+                <span>{secretary.data.role}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div class="news-footer">
+        <a href="/team" class="btn-news">View Full Team</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="gallery" class="section" style="background: #f8fafc; padding-left: 48px; padding-right: 48px;">
+    <div class="container" style="padding: 0;">
+      <h2 class="home-gallery-heading">Gallery</h2>
+      <div class="home-gallery-grid">
+        {homeGalleryImages.map(item => (
+          <a href={item.src} target="_blank" class="home-gallery-item">
+            <img src={item.src} alt={item.name} loading="lazy" />
+            <span class="home-gallery-label">{item.name}</span>
+          </a>
+        ))}
+      </div>
+      <div class="news-footer">
+        <a href="/gallery" class="btn-news">View More</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sponsors -->
+  <section class="section sponsors-section">
+    <div class="container">
+      <h2 class="sponsors-heading">Our Sponsors</h2>
+      <div class="sponsors-grid">
+        {sponsors.map(s => (
+          <div class="sponsor-logo">
+            <img src={s.src} alt={s.name} loading="lazy" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+</Layout>
+
+<style is:global>
+  /* Hero / Slider */
+  .hero {
+    position: relative;
+    height: 75vh;
+    min-height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    animation: slideFade 20s ease-in-out infinite;
+  }
+  @keyframes slideFade {
+    0%, 20% { opacity: 0; }
+    25%, 45% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.3) 100%);
+    z-index: 1;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: white;
+    padding: 40px 20px;
+  }
+  .hero-sanskrit {
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 2px;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.3);
+  }
+  .hero-tagline {
+    font-size: clamp(1.1rem, 3vw, 1.6rem);
+    font-weight: 400;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 12px;
+    opacity: 0.9;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  /* Sponsors */
+  .sponsors-section {
+    background: #f8fafc;
+  }
+  .sponsors-heading {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 48px;
+  }
+  .sponsors-grid {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .sponsor-logo {
+    background: white;
+    padding: 20px 28px;
+    border-radius: 12px;
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: transform 0.3s;
+  }
+  .sponsor-logo:hover {
+    transform: translateY(-3px);
+  }
+  .sponsor-logo img {
+    display: block;
+    height: 60px;
+    width: auto;
+  }
+
+  /* News (homepage) */
+  .news-heading {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 48px;
+  }
+  #news {
+    scroll-margin-top: 90px;
+  }
+  .news-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .news-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: transform 0.3s, box-shadow 0.3s;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+  }
+  .news-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  }
+  .news-card-img {
+    width: 100%;
+    height: 200px;
+    overflow: hidden;
+  }
+  .news-card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+  }
+  .news-card:hover .news-card-img img {
+    transform: scale(1.06);
+  }
+  .news-card-body {
+    padding: 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .news-card-body time {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .news-card-body h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #1a1a2e;
+    line-height: 1.3;
+  }
+  .news-card-body p {
+    font-size: 0.88rem;
+    color: #6b7280;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    flex: 1;
+  }
+  .news-card-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #2563eb;
+    margin-top: auto;
+  }
+  .news-empty-home {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+    font-size: 1rem;
+  }
+  .news-footer {
+    text-align: center;
+    margin-top: 40px;
+  }
+  .btn-news {
+    display: inline-block;
+    padding: 14px 40px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    background: #38bdf8;
+    color: white;
+    transition: background 0.3s;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-news:hover {
+    background: #0ea5e9;
+  }
+
+  /* Team (homepage) */
+  #team-section {
+    scroll-margin-top: 90px;
+  }
+  .team-home-heading {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 48px;
+  }
+  .team-home-grid {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .team-home-card {
+    width: 320px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .team-home-img {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+  }
+  .team-home-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .team-home-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 24px 20px 20px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+    color: white;
+  }
+  .team-home-overlay h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .team-home-overlay span {
+    font-size: 0.85rem;
+    opacity: 0.85;
+    font-weight: 500;
+  }
+
+  /* Gallery (homepage) */
+  #gallery {
+    scroll-margin-top: 90px;
+  }
+  .home-gallery-heading {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 48px;
+  }
+  .home-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .home-gallery-item {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    display: block;
+    text-decoration: none;
+  }
+  .home-gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+    display: block;
+  }
+  .home-gallery-item:hover img {
+    transform: scale(1.06);
+  }
+  .home-gallery-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 30px 14px 12px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.7));
+    color: white;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .news-grid,
+    .home-gallery-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 540px) {
+    .news-grid {
+      grid-template-columns: 1fr;
+    }
+    .home-gallery-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  }
+</style>

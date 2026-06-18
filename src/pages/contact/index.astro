@@ -1,0 +1,171 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const allMembers = await getCollection('team');
+const president = allMembers.find(m => m.data.role === 'President');
+const secretary = allMembers.find(m => m.data.role === 'Secretary');
+---
+
+<Layout title="Contact — Interact Club of Kathmandu">
+  <section class="contact-header">
+    <div class="contact-header-bg" style="background-image: url(/2.jpg);"></div>
+    <div class="contact-header-overlay"></div>
+    <div class="container contact-header-content">
+      <h1>Contact Us</h1>
+      <p>We'd love to hear from you. Reach out to us through any of the channels below.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="contact-grid">
+        <div class="contact-card">
+          <div class="contact-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </div>
+          <h3>Email</h3>
+          <a href="mailto:info@icktm.org">info@icktm.org</a>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          </div>
+          <h3>Follow Us</h3>
+          <div class="contact-socials">
+            <a href="https://www.facebook.com/interactclubofkathmandu" target="_blank" rel="noopener">Facebook</a>
+            <a href="https://www.instagram.com/ickathmandu/" target="_blank" rel="noopener">Instagram</a>
+          </div>
+        </div>
+
+        {president && (
+          <div class="contact-card">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <h3>President</h3>
+            <p class="contact-name">{president.data.name}</p>
+            <a href="mailto:sarthak.singh.subedi@icktm.org">sarthak.singh.subedi@icktm.org</a>
+          </div>
+        )}
+
+        {secretary && (
+          <div class="contact-card">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3>Secretary</h3>
+            <p class="contact-name">{secretary.data.name}</p>
+            <a href="mailto:bimala.dulal@icktm.org">bimala.dulal@icktm.org</a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style is:global>
+  .contact-header {
+    position: relative;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: white;
+    text-align: center;
+  }
+  .contact-header-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+  }
+  .contact-header-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .contact-header-content {
+    position: relative;
+    z-index: 1;
+  }
+  .contact-header-content h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .contact-header-content p {
+    opacity: 0.85;
+    font-size: 1.1rem;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 32px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .contact-card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 32px;
+    text-align: center;
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .contact-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  }
+  .contact-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .contact-card h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin-bottom: 12px;
+  }
+  .contact-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+  }
+  .contact-card a {
+    color: #2563eb;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+  .contact-card a:hover {
+    opacity: 0.7;
+  }
+  .contact-socials {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+  .contact-socials a {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .contact-header { height: 240px; }
+    .contact-header-content h1 { font-size: 2rem; }
+  }
+</style>

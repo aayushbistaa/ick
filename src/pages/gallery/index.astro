@@ -1,0 +1,348 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import fs from 'fs';
+import path from 'path';
+
+const galleryDir = path.resolve('public/gallery');
+const entries = fs.readdirSync(galleryDir, { withFileTypes: true })
+  .filter(e => e.isDirectory())
+  .sort((a, b) => {
+    const numA = parseInt(a.name);
+    const numB = parseInt(b.name);
+    return numA - numB;
+  });
+
+function parseEventName(dirname) {
+  return dirname
+    .replace(/^\d+[_ ]+/, '')
+    .replace(/_+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+interface GalleryItem {
+  name: string;
+  images: string[];
+}
+
+const gallery: GalleryItem[] = entries.map(entry => {
+  const fullPath = path.join(galleryDir, entry.name);
+  const files = fs.readdirSync(fullPath)
+    .filter(f => /\.(webp|png|jpg|jpeg|avif)$/i.test(f))
+    .sort()
+    .map(f => `/gallery/${encodeURIComponent(entry.name)}/${encodeURIComponent(f)}`);
+  return {
+    name: parseEventName(entry.name),
+    images: files,
+  };
+});
+
+const allImages = gallery.flatMap(e => e.images);
+const allNames = gallery.flatMap(e => e.images.map(() => e.name));
+---
+
+<Layout title="Gallery — Interact Club of Kathmandu">
+  <section class="gallery-page-header">
+    <div class="gallery-header-bg" style="background-image: url(/slider/1.jpg);"></div>
+    <div class="gallery-header-overlay"></div>
+    <div class="container gallery-header-content">
+      <h1>Gallery</h1>
+      <p>Moments captured from our events and community service projects.</p>
+    </div>
+  </section>
+
+  <section class="gallery-body">
+    <div class="container">
+      {gallery.map(event => (
+        <div class="gallery-event">
+          <h2 class="gallery-event-title">{event.name}</h2>
+          <div class="gallery-grid">
+            {event.images.map((src, i) => {
+              const globalIndex = allImages.indexOf(src);
+              return (
+                <button
+                  class="gallery-item"
+                  data-index={globalIndex}
+                  aria-label="View larger"
+                >
+                  <img src={src} alt={event.name} loading="lazy" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-hidden="true" data-images='{JSON.stringify(allImages)}' data-names='{JSON.stringify(allNames)}'>
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Previous">&#10094;</button>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Next">&#10095;</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="" />
+      <span class="lightbox-caption" id="lightboxCaption"></span>
+    </div>
+  </div>
+
+  <script>
+    const lightbox = document.getElementById('lightbox');
+    const images = JSON.parse(lightbox.dataset.images);
+    const names = JSON.parse(lightbox.dataset.names);
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxPrev = document.getElementById('lightboxPrev');
+    const lightboxNext = document.getElementById('lightboxNext');
+    let currentIndex = 0;
+
+    document.querySelectorAll('.gallery-item').forEach(el => {
+      el.addEventListener('click', () => {
+        currentIndex = parseInt(el.dataset.index);
+        openLightbox();
+      });
+    });
+
+    function openLightbox() {
+      lightboxImg.src = images[currentIndex];
+      lightboxCaption.textContent = names[currentIndex];
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function showPrev() {
+      currentIndex = (currentIndex - 1 + images.length) % images.length;
+      lightboxImg.src = images[currentIndex];
+      lightboxCaption.textContent = names[currentIndex];
+    }
+
+    function showNext() {
+      currentIndex = (currentIndex + 1) % images.length;
+      lightboxImg.src = images[currentIndex];
+      lightboxCaption.textContent = names[currentIndex];
+    }
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxPrev.addEventListener('click', showPrev);
+    lightboxNext.addEventListener('click', showNext);
+
+    lightbox.addEventListener('click', e => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (lightbox.getAttribute('aria-hidden') === 'false') {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') showPrev();
+        if (e.key === 'ArrowRight') showNext();
+      }
+    });
+  </script>
+</Layout>
+
+<style is:global>
+  .gallery-page-header {
+    position: relative;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: white;
+    text-align: center;
+  }
+  .gallery-header-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+  }
+  .gallery-header-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .gallery-header-content {
+    position: relative;
+    z-index: 1;
+  }
+  .gallery-header-content h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .gallery-header-content p {
+    opacity: 0.85;
+    font-size: 1.1rem;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .gallery-body {
+    padding: 80px 24px;
+  }
+
+  .gallery-event {
+    margin-bottom: 80px;
+  }
+  .gallery-event:last-child {
+    margin-bottom: 0;
+  }
+  .gallery-event-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #e5e7eb;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .gallery-item {
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    display: block;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    width: 100%;
+    background: none;
+  }
+  .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+    display: block;
+  }
+  .gallery-item:hover img {
+    transform: scale(1.06);
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .lightbox[aria-hidden="false"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .lightbox-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .lightbox-content img {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 8px;
+    display: block;
+  }
+  .lightbox-caption {
+    color: white;
+    font-size: 0.95rem;
+    margin-top: 16px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 20px;
+    right: 28px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 2.5rem;
+    cursor: pointer;
+    z-index: 1001;
+    line-height: 1;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  .lightbox-close:hover {
+    opacity: 1;
+  }
+  .lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: white;
+    font-size: 2.5rem;
+    cursor: pointer;
+    padding: 20px 16px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+    z-index: 1001;
+    line-height: 1;
+  }
+  .lightbox-nav:hover {
+    opacity: 1;
+  }
+  .lightbox-prev {
+    left: 16px;
+  }
+  .lightbox-next {
+    right: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .gallery-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .gallery-event {
+      margin-bottom: 56px;
+    }
+  }
+  @media (max-width: 640px) {
+    .gallery-page-header {
+      height: 240px;
+    }
+    .gallery-header-content h1 {
+      font-size: 2rem;
+    }
+    .gallery-body {
+      padding: 48px 16px;
+    }
+    .gallery-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .gallery-event-title {
+      font-size: 1.2rem;
+    }
+    .lightbox-nav {
+      font-size: 1.8rem;
+      padding: 16px 10px;
+    }
+    .lightbox-close {
+      font-size: 2rem;
+      top: 12px;
+      right: 16px;
+    }
+  }
+</style>
